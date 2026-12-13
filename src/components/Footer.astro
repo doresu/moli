@@ -1,0 +1,33 @@
+---
+import { profileConfig, siteConfig } from "../config";
+import { url } from "../utils/url-utils";
+
+const currentYear = new Date().getFullYear();
+---
+
+<footer class="w-full mt-12 border-t border-black/[0.06] dark:border-white/[0.07]">
+    <div class="max-w-5xl mx-auto px-4 md:px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-50">
+        <div class="flex items-center gap-2">
+            <span class="text-[var(--primary)]">
+                <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2.5c1.9 2.4 2.8 4.8 2.1 7.1 2.3-.7 4.7.2 7.1 2.1-2.4 1.9-4.8 2.8-7.1 2.1.7 2.3-.2 4.7-2.1 7.1-1.9-2.4-2.8-4.8-2.1-7.1-2.3.7-4.7-.2-7.1-2.1 2.4-1.9 4.8-2.8 7.1-2.1-.7-2.3.2-4.7 2.1-7.1Zm0 7.7a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6Z"/>
+                </svg>
+            </span>
+            <span>
+                &copy; <span id="copyright-year">{currentYear}</span> {profileConfig.name} · {siteConfig.title}
+            </span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+            <a class="hover:text-[var(--primary)] transition" target="_blank" rel="noopener noreferrer" href={url("rss.xml")}>RSS</a>
+            <span class="opacity-40">/</span>
+            <a class="hover:text-[var(--primary)] transition" target="_blank" rel="noopener noreferrer" href={url("sitemap-index.xml")}>Sitemap</a>
+            <span class="opacity-40">·</span>
+            <span>
+                Theme <a class="text-[var(--primary)] font-medium hover:underline underline-offset-4" href="https://github.com/doresu/moli" target="_blank" rel="noopener noreferrer">Moli</a>
+                {" "}for{" "}
+                <a class="text-[var(--primary)] font-medium hover:underline underline-offset-4" href="https://astro.build" target="_blank" rel="noopener noreferrer">Astro</a>
+            </span>
+        </div>
+    </div>
+</footer>

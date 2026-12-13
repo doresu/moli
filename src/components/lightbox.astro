@@ -1,0 +1,80 @@
+---
+---
+
+<script>
+import fancyboxCssUrl from "@fancyapps/ui/dist/fancybox/fancybox.css?url";
+
+const gallerySelector = ".custom-md img, #post-cover img";
+let fancyboxModule: typeof import("@fancyapps/ui") | null = null;
+let cssLoaded = false;
+
+async function createFancybox() {
+    const images = document.querySelectorAll(gallerySelector);
+    if (images.length === 0) {
+        return;
+    }
+
+    if (!cssLoaded) {
+        const link = document.createElement("link");
+        link.rel = "stylesheet";
+        link.href = fancyboxCssUrl;
+        document.head.appendChild(link);
+        cssLoaded = true;
+    }
+    if (!fancyboxModule) {
+        fancyboxModule = await import("@fancyapps/ui");
+    }
+
+    const { Fancybox } = fancyboxModule;
+    Fancybox.unbind(gallerySelector);
+
+    images.forEach((img) => {
+        const imageElement = img as HTMLImageElement;
+        if (!imageElement.hasAttribute("data-fancybox")) {
+            imageElement.setAttribute("data-fancybox", "gallery");
+            if (imageElement.alt && !imageElement.hasAttribute("data-caption")) {
+                imageElement.setAttribute("data-caption", imageElement.alt);
+            }
+        }
+    });
+
+    Fancybox.bind(gallerySelector, {
+        dragToClose: false,
+        Toolbar: {
+            display: {
+                left: ["infobar"],
+                middle: [],
+                right: ["close"],
+            },
+        },
+        closeButton: true,
+        click: false,
+        dblclick: false,
+        wheel: "slide",
+    } as any);
+}
+
+function initLightbox() {
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => {
+            createFancybox();
+        }, { once: true });
+    } else {
+        createFancybox();
+    }
+
+    const bindSwup = () => {
+        window.swup?.hooks.on("page:view", () => {
+            createFancybox();
+        });
+    };
+
+    if (window.swup) {
+        bindSwup();
+    } else {
+        document.addEventListener("swup:enable", bindSwup, { once: true });
+    }
+}
+
+initLightbox();
+</script>

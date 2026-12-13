@@ -1,0 +1,65 @@
+---
+import BackToTop from "@components/control/BackToTop.astro";
+import Footer from "@components/Footer.astro";
+import Navbar from "@components/Navbar.astro";
+import Series from "@components/widget/Series.astro";
+import TOC from "@components/widget/TOC.astro";
+import type { MarkdownHeading } from "astro";
+import { siteConfig } from "../config";
+import Layout from "./Layout.astro";
+
+interface Props {
+	title?: string;
+	banner?: string;
+	description?: string;
+	setOGTypeArticle?: boolean;
+	headings?: MarkdownHeading[];
+	series?: string;
+}
+
+const {
+	title,
+	banner,
+	description,
+	setOGTypeArticle,
+	headings = [],
+	series,
+} = Astro.props;
+
+const hasTOC = siteConfig.toc.enable && headings.length > 0;
+---
+
+<Layout title={title} banner={banner} description={description} setOGTypeArticle={setOGTypeArticle}>
+    <div class="min-h-screen flex flex-col">
+        <Navbar />
+
+        <div class="relative flex-1 w-full max-w-5xl mx-auto px-4 md:px-6 pt-7 md:pt-10 pb-8">
+            <main id="swup-container" class="transition-swup-fade w-full">
+                <div id="content-wrapper" class="onload-animation">
+                    <slot />
+                </div>
+            </main>
+
+            <!-- Series container (kept for Swup compatibility) -->
+            <div id="series" class={series ? "mt-6 max-w-3xl mx-auto" : "hidden"}>
+                {series && <Series series={series} />}
+            </div>
+
+            <!-- Floating TOC on wide screens for posts -->
+            <aside
+                id="toc-wrapper"
+                class:list={[
+                    "hidden 2xl:block fixed top-24 right-8 w-56 max-h-[calc(100vh-8rem)] overflow-y-auto hide-scrollbar transition",
+                    { "opacity-0 pointer-events-none": !hasTOC },
+                ]}
+            >
+                <div id="toc" class="w-full transition-swup-fade">
+                    {hasTOC && <TOC headings={headings} />}
+                </div>
+            </aside>
+        </div>
+
+        <Footer />
+        <BackToTop />
+    </div>
+</Layout>

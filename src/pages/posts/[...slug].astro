@@ -1,0 +1,186 @@
+---
+import { getImage } from "astro:assets";
+import { render } from "astro:content";
+import path from "node:path";
+import License from "@components/misc/License.astro";
+import Markdown from "@components/misc/Markdown.astro";
+import MainGridLayout from "@layouts/MainGridLayout.astro";
+import { getSortedPosts } from "@utils/content-utils";
+import { getCategoryUrl, getDir, getPostUrlBySlug, getTagUrl, url } from "@utils/url-utils";
+import type { ImageMetadata } from "astro";
+import { Icon } from "astro-icon/components";
+import katexCssUrl from "katex/dist/katex.min.css?url";
+import { licenseConfig } from "src/config";
+import ImageWrapper from "../../components/misc/ImageWrapper.astro";
+import PostMetadata from "../../components/PostMeta.astro";
+import { profileConfig, siteConfig } from "../../config";
+import { formatDateToYYYYMMDD } from "../../utils/date-utils";
+
+export async function getStaticPaths() {
+	const blogEntries = await getSortedPosts();
+	return blogEntries.map((entry) => ({
+		params: { slug: entry.id },
+		props: { entry },
+	}));
+}
+
+const { entry } = Astro.props;
+const { Content, headings, remarkPluginFrontmatter } = await render(entry);
+const hasMath = Boolean(entry.body && /(\$[^$]+\$|\\\[|\\\()/.test(entry.body));
+const entryDir = entry.filePath
+	? path.dirname(entry.filePath.replace(/^src\/content\/posts\//, ""))
+	: getDir(entry.id);
+
+let coverImage = "";
+if (entry.data.image) {
+	if (
+		entry.data.image.startsWith("http://") ||
+		entry.data.image.startsWith("https://")
+	) {
+		coverImage = entry.data.image;
+	} else if (entry.data.image.startsWith("/")) {
+		coverImage = new URL(url(entry.data.image), Astro.site).href;
+	} else {
+		const basePath = path.join("content/posts/", entryDir);
+		const files = import.meta.glob<ImageMetadata>(
+			"../../content/posts/**/*.{jpeg,jpg,png,gif,webp}",
+			{
+				import: "default",
+			},
+		);
+		let normalizedPath = path
+			.normalize(path.join("../../", basePath, entry.data.image))
+			.replace(/\\/g, "/");
+		const file = files[normalizedPath];
+		if (file) {
+			const imageMod = await file();
+			const optimizedImg = await getImage({ src: imageMod });
+			coverImage = new URL(optimizedImg.src, Astro.site).href;
+		}
+	}
+}
+
+const jsonLd = {
+	"@context": "https://schema.org",
+	"@type": "BlogPosting",
+	headline: entry.data.title,
+	description: entry.data.description || entry.data.title,
+	keywords: entry.data.tags,
+	author: {
+		"@type": "Person",
+		name: profileConfig.name,
+		url: Astro.site,
+	},
+	datePublished: formatDateToYYYYMMDD(entry.data.published),
+	inLanguage: "zh-CN",
+	...(coverImage && { image: [coverImage] }),
+};
+---
+<MainGridLayout banner={entry.data.image} title={entry.data.title} description={entry.data.description} setOGTypeArticle={true} headings={headings} series={entry.data.series}>
+    {hasMath && <link rel="stylesheet" href={katexCssUrl} slot="head" />}
+    <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
+
+    <div class="max-w-3xl mx-auto">
+        <article id="post-container" class="card-base z-10 px-6 sm:px-10 md:px-12 py-8 md:py-10 relative w-full mb-6">
+            <!-- Editorial Article Header -->
+            <header class="mb-8 pb-6 border-b border-black/[0.06] dark:border-white/[0.08]">
+                <div class="flex flex-wrap items-center gap-3 text-xs text-50 mb-4">
+                    {entry.data.category && (
+                        <a
+                            href={getCategoryUrl(entry.data.category)}
+                            class="px-3 py-1 rounded-full font-medium bg-[var(--btn-regular-bg)] text-[var(--btn-content)] hover:bg-[var(--btn-regular-bg-hover)] transition"
+                        >
+                            {entry.data.category}
+                        </a>
+                    )}
+                    <time datetime={entry.data.published.toISOString()} class="font-medium">
+                        {formatDateToYYYYMMDD(entry.data.published)}
+                    </time>
+                    <span class="opacity-40">·</span>
+                    <span>{remarkPluginFrontmatter.words} 字</span>
+                    <span class="opacity-40">·</span>
+                    <span>约 {remarkPluginFrontmatter.minutes} 分钟阅读</span>
+                </div>
+
+                <h1
+                    data-pagefind-body data-pagefind-weight="10" data-pagefind-meta="title"
+                    class="font-editorial font-bold text-3xl md:text-[2.25rem]/[2.85rem] text-90 mb-4"
+                >
+                    {entry.data.title}
+                </h1>
+
+                {entry.data.tags && entry.data.tags.length > 0 && (
+                    <div class="flex flex-wrap items-center gap-2">
+                        {entry.data.tags.map((tag) => (
+                            <a
+                                href={getTagUrl(tag)}
+                                class="text-xs px-2.5 py-0.5 rounded-full bg-black/[0.03] dark:bg-white/[0.06] text-50 hover:text-[var(--primary)] transition"
+                            >
+                                #{tag}
+                            </a>
+                        ))}
+                    </div>
+                )}
+            </header>
+
+            <!-- Cover image if present -->
+            {entry.data.image && (
+                <ImageWrapper
+                    id="post-cover"
+                    src={entry.data.image}
+                    basePath={path.join("content/posts/", entryDir)}
+                    widths={[640, 1024]}
+                    sizes="(max-width: 768px) 100vw, 768px"
+                    class="mb-8 rounded-xl banner-container"
+                />
+            )}
+
+            <Markdown class="mb-8 markdown-content">
+                <Content />
+            </Markdown>
+
+            {licenseConfig.enable && (
+                <License
+                    title={entry.data.title}
+                    slug={entry.id}
+                    pubDate={entry.data.published}
+                    class="rounded-xl license-container"
+                />
+            )}
+        </article>
+
+        <!-- Prev / Next Navigation -->
+        <nav aria-label="Post pagination" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+            {entry.data.nextSlug ? (
+                <a
+                    href={getPostUrlBySlug(entry.data.nextSlug)}
+                    class="card-base group p-4 flex items-center gap-3 hover:border-[var(--primary)]/40 transition active:scale-[0.99]"
+                >
+                    <Icon name="material-symbols:arrow-back-rounded" class="text-xl text-[var(--primary)] shrink-0 group-hover:-translate-x-0.5 transition" />
+                    <div class="min-w-0">
+                        <div class="text-xs text-50 mb-0.5">上一篇</div>
+                        <div class="font-medium text-sm text-90 truncate group-hover:text-[var(--primary)] transition">
+                            {entry.data.nextTitle}
+                        </div>
+                    </div>
+                </a>
+            ) : <div class="hidden md:block" />}
+
+            {entry.data.prevSlug && (
+                <a
+                    href={getPostUrlBySlug(entry.data.prevSlug)}
+                    class="card-base group p-4 flex items-center justify-end gap-3 text-right hover:border-[var(--primary)]/40 transition active:scale-[0.99]"
+                >
+                    <div class="min-w-0">
+                        <div class="text-xs text-50 mb-0.5">下一篇</div>
+                        <div class="font-medium text-sm text-90 truncate group-hover:text-[var(--primary)] transition">
+                            {entry.data.prevTitle}
+                        </div>
+                    </div>
+                    <Icon name="material-symbols:arrow-forward-rounded" class="text-xl text-[var(--primary)] shrink-0 group-hover:translate-x-0.5 transition" />
+                </a>
+            )}
+        </nav>
+    </div>
+
+</MainGridLayout>

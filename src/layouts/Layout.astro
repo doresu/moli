@@ -1,0 +1,259 @@
+---
+import "@fontsource/roboto/400.css";
+import "@fontsource/roboto/500.css";
+import "@fontsource/roboto/700.css";
+import "../styles/variables.styl";
+import "../styles/main.css";
+import "../styles/transition.css";
+import "../styles/scrollbar.css";
+
+import ConfigCarrier from "@components/ConfigCarrier.astro";
+import { profileConfig, siteConfig } from "@/config";
+import Lightbox from "../components/lightbox.astro";
+import {
+	AUTO_MODE,
+	DARK_MODE,
+	DEFAULT_THEME,
+	LIGHT_MODE,
+	PAGE_WIDTH,
+} from "../constants/constants";
+import { defaultFavicons } from "../constants/icon";
+import type { Favicon } from "../types/config";
+import { url } from "../utils/url-utils";
+
+interface Props {
+	title?: string;
+	banner?: string;
+	description?: string;
+	setOGTypeArticle?: boolean;
+	lang?: string;
+}
+
+const { title, description, setOGTypeArticle } = Astro.props;
+
+const configHue = siteConfig.themeColor.hue;
+
+const pageTitle = title
+	? `${title} - ${siteConfig.title}`
+	: `${siteConfig.title} - ${siteConfig.subtitle}`;
+
+const favicons: Favicon[] =
+	siteConfig.favicon.length > 0 ? siteConfig.favicon : defaultFavicons;
+
+const siteLang = "zh-CN";
+---
+
+<!DOCTYPE html>
+<html lang={siteLang} class="bg-[var(--page-bg)] transition text-[14px] md:text-[16px]"
+	  data-overlayscrollbars-initialize
+>
+	<head>
+		<title>{pageTitle}</title>
+
+		<meta charset="UTF-8" />
+		<meta name="description" content={description || pageTitle} />
+		<meta name="author" content={profileConfig.name} />
+
+		<meta property="og:site_name" content={siteConfig.title} />
+		<meta property="og:url" content={Astro.url} />
+		<meta property="og:title" content={pageTitle} />
+		<meta property="og:description" content={description || pageTitle} />
+		{setOGTypeArticle ? (
+			<meta property="og:type" content="article" />
+		) : (
+			<meta property="og:type" content="website" />
+		)}
+
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta property="twitter:url" content={Astro.url} />
+		<meta name="twitter:title" content={pageTitle} />
+		<meta name="twitter:description" content={description || pageTitle} />
+
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<meta name="generator" content={Astro.generator} />
+		{favicons.map(favicon => (
+			<link rel="icon"
+				  href={favicon.src.startsWith('/') ? url(favicon.src) : favicon.src}
+				  sizes={favicon.sizes}
+				  media={favicon.theme && `(prefers-color-scheme: ${favicon.theme})`}
+			/>
+		))}
+
+		<!-- Set theme and hue before first paint to prevent FOUC -->
+		<script is:inline define:vars={{DEFAULT_THEME, LIGHT_MODE, DARK_MODE, AUTO_MODE, configHue}}>
+			const theme = localStorage.getItem('theme') || DEFAULT_THEME;
+			switch (theme) {
+				case LIGHT_MODE:
+					document.documentElement.classList.remove('dark');
+					break;
+				case DARK_MODE:
+					document.documentElement.classList.add('dark');
+					break;
+				case AUTO_MODE:
+					if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+						document.documentElement.classList.add('dark');
+					} else {
+						document.documentElement.classList.remove('dark');
+					}
+			}
+
+			const hue = localStorage.getItem('hue') || configHue;
+			document.documentElement.style.setProperty('--hue', hue);
+		</script>
+		<style define:vars={{
+			configHue,
+			'page-width': `${PAGE_WIDTH}rem`,
+		}}></style>
+
+		<slot name="head"></slot>
+
+		<link rel="alternate" type="application/rss+xml" title={profileConfig.name} href={new URL(url("rss.xml"), Astro.site)} />
+	</head>
+	<body class="min-h-screen transition bg-[var(--page-bg)] text-90 antialiased" data-overlayscrollbars-initialize>
+		<ConfigCarrier></ConfigCarrier>
+		<slot />
+		<Lightbox />
+	</body>
+</html>
+
+<script>
+import { OverlayScrollbars } from 'overlayscrollbars';
+import { getHue, getStoredTheme, setHue, setTheme } from "../utils/setting-utils";
+
+function setClickOutsideToClose(panel: string, ignores: string[]) {
+	document.addEventListener("click", event => {
+		const panelDom = document.getElementById(panel);
+		const tDom = event.target;
+		if (!(tDom instanceof Node)) return;
+		for (const ig of ignores) {
+			const ie = document.getElementById(ig);
+			if (ie == tDom || ie?.contains(tDom)) {
+				return;
+			}
+		}
+		panelDom?.classList.add("float-panel-closed");
+	});
+}
+
+function initImageLoading() {
+	const imageWrappers = document.querySelectorAll('[data-image-wrapper]');
+	if (imageWrappers.length === 0) return;
+
+	imageWrappers.forEach(wrapper => {
+		const img = wrapper.querySelector('[data-image-element]') as HTMLImageElement | null;
+		const loadingBar = wrapper.querySelector('.loading-bar');
+		if (!img || !loadingBar) return;
+
+		if (img.complete && img.naturalHeight !== 0) {
+			img.classList.add('loaded');
+			loadingBar.classList.add('hide');
+			return;
+		}
+
+		const onFinish = () => {
+			img.classList.add('loaded');
+			setTimeout(() => {
+				loadingBar.classList.add('hide');
+			}, 250);
+		};
+
+		img.addEventListener('load', onFinish, { once: true });
+		img.addEventListener('error', onFinish, { once: true });
+	});
+}
+
+function initCustomScrollbar() {
+	const katexElements = document.querySelectorAll('.katex-display');
+	if (katexElements.length === 0) return;
+
+	const processKatexElement = (element: Element) => {
+		if (!element.parentNode || element.hasAttribute('data-scrollbar-initialized')) return;
+		const container = document.createElement('div');
+		container.className = 'katex-display-container';
+		container.setAttribute('aria-label', 'scrollable container for formulas');
+		element.parentNode.insertBefore(container, element);
+		container.appendChild(element);
+		OverlayScrollbars(container, {
+			scrollbars: { theme: 'scrollbar-base scrollbar-auto', autoHide: 'leave', autoHideDelay: 500 }
+		});
+		element.setAttribute('data-scrollbar-initialized', 'true');
+	};
+
+	const katexObserver = new IntersectionObserver((entries, observer) => {
+		entries.forEach(entry => {
+			if (entry.isIntersecting) {
+				processKatexElement(entry.target);
+				observer.unobserve(entry.target);
+			}
+		});
+	}, { root: null, rootMargin: '100px', threshold: 0.1 });
+
+	katexElements.forEach(element => katexObserver.observe(element));
+}
+
+function scrollFunction() {
+	const backToTopBtn = document.getElementById('back-to-top-btn');
+	const scrollY = document.body.scrollTop || document.documentElement.scrollTop;
+
+	if (backToTopBtn) {
+		if (scrollY > 320) {
+			backToTopBtn.classList.remove('hide');
+		} else {
+			backToTopBtn.classList.add('hide');
+		}
+	}
+}
+
+function initPageContent() {
+	if ('requestIdleCallback' in window) {
+		requestIdleCallback(() => {
+			initCustomScrollbar();
+			initImageLoading();
+		}, { timeout: 200 });
+	} else {
+		setTimeout(() => {
+			initCustomScrollbar();
+			initImageLoading();
+		}, 0);
+	}
+}
+
+function setupSwupHooks() {
+	if (!window.swup) return;
+
+	window.swup.hooks.on('link:click', () => {
+		document.documentElement.style.setProperty('--content-delay', '0ms');
+	});
+
+	window.swup.hooks.on('page:view', () => {
+		initPageContent();
+		const toc = document.getElementById('toc-wrapper');
+		if (toc) toc.classList.remove('toc-not-ready');
+	});
+
+	window.swup.hooks.on('visit:start', () => {
+		const toc = document.getElementById('toc-wrapper');
+		if (toc) toc.classList.add('toc-not-ready');
+	});
+}
+
+function initializeSite() {
+	setTheme(getStoredTheme());
+	setHue(getHue());
+
+	setClickOutsideToClose("display-setting", ["display-setting", "display-settings-switch"]);
+	setClickOutsideToClose("nav-menu-panel", ["nav-menu-panel", "nav-menu-switch"]);
+	setClickOutsideToClose("search-panel", ["search-panel", "search-bar", "search-switch"]);
+
+	window.addEventListener('scroll', scrollFunction, { passive: true });
+	scrollFunction();
+	setupSwupHooks();
+	initPageContent();
+}
+
+if (window.swup) {
+	initializeSite();
+} else {
+	document.addEventListener('swup:enable', initializeSite);
+}
+</script>

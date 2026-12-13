@@ -1,0 +1,17 @@
+/* Moli minimal full-width sticky header */
+.moli-header {
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    background: color-mix(in oklch, var(--page-bg) 82%, transparent);
+    border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+    transition: background-color 0.25s ease, border-color 0.25s ease;
+}
+
+:root.dark .moli-header {
+    background: color-mix(in oklch, var(--page-bg) 82%, transparent);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.is-theme-transitioning .moli-header {
+    transition: none !important;
+}

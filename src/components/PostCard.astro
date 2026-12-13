@@ -1,0 +1,165 @@
+---
+import { type CollectionEntry, render } from "astro:content";
+import path from "node:path";
+import { Icon } from "astro-icon/components";
+import { formatDateToYYYYMMDD } from "../utils/date-utils";
+import { getCategoryUrl, getDir, getTagUrl } from "../utils/url-utils";
+import ImageWrapper from "./misc/ImageWrapper.astro";
+
+interface Props {
+	class?: string;
+	entry: CollectionEntry<"posts">;
+	title: string;
+	url: string;
+	published: Date;
+	updated?: Date;
+	tags: string[];
+	category: string | null;
+	image: string;
+	description: string;
+	draft: boolean;
+	style: string;
+	pinned?: boolean;
+	featured?: boolean;
+}
+
+const {
+	entry,
+	title,
+	url,
+	published,
+	tags,
+	category,
+	image,
+	description,
+	style,
+	pinned,
+	featured = false,
+} = Astro.props;
+const className = Astro.props.class;
+
+const hasCover = Boolean(image && image.trim() !== "");
+const { remarkPluginFrontmatter } = await render(entry);
+const entryDir = entry.filePath
+	? path.dirname(entry.filePath.replace(/^src\/content\/posts\//, ""))
+	: getDir(entry.id);
+const excerptText = description || remarkPluginFrontmatter.excerpt || "";
+---
+
+<article
+  class:list={[
+    "card-base group flex flex-col justify-between overflow-hidden relative hover:-translate-y-0.5 hover:border-[var(--primary)]/35 hover:shadow-[0_8px_28px_rgba(0,0,0,0.06)] dark:hover:shadow-[0_8px_28px_rgba(0,0,0,0.3)] transition-all duration-300",
+    featured && hasCover ? "md:flex-row" : "",
+    className,
+  ]}
+  style={style}
+>
+  <div class:list={[
+    "flex flex-col justify-between flex-1 p-6",
+    featured ? "md:p-8" : "md:p-6",
+  ]}>
+    <div>
+      <!-- Top Meta Row: Category Pill + Date + Pin -->
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5 text-xs">
+          {category && (
+            <a
+              href={getCategoryUrl(category)}
+              class="px-2.5 py-0.5 rounded-full font-medium bg-[var(--btn-regular-bg)] text-[var(--btn-content)] hover:bg-[var(--btn-regular-bg-hover)] transition"
+            >
+              {category}
+            </a>
+          )}
+          <time datetime={published.toISOString()} class="text-50 font-medium">
+            {formatDateToYYYYMMDD(published)}
+          </time>
+          {featured && (
+            <span class="hidden sm:inline-flex items-center text-[0.7rem] font-medium text-[var(--primary)]">
+              · 最新
+            </span>
+          )}
+        </div>
+
+        {pinned && (
+          <span class="text-[var(--primary)]" title="Pinned">
+            <Icon name="mdi:pin" class="w-4 h-4" />
+          </span>
+        )}
+      </div>
+
+      <!-- Editorial Title -->
+      <h2 class:list={[
+        "font-editorial font-bold text-90 mb-2.5 leading-snug",
+        featured ? "text-2xl md:text-[1.75rem]" : "text-xl",
+      ]}>
+        <a
+          href={url}
+          data-astro-prefetch="viewport"
+          class="group-hover:text-[var(--primary)] transition-colors inline-flex items-center gap-1.5"
+        >
+          <span>{title}</span>
+        </a>
+      </h2>
+
+      <!-- Excerpt -->
+      {excerptText && (
+        <p class:list={[
+          "text-75 text-sm md:text-[0.9375rem] leading-relaxed mb-5",
+          featured ? "line-clamp-3" : "line-clamp-2",
+        ]}>
+          {excerptText}
+        </p>
+      )}
+    </div>
+
+    <!-- Bottom Row: Tags + Stats + Arrow -->
+    <div class="flex items-center justify-between gap-3 pt-4 border-t border-black/[0.05] dark:border-white/[0.06] text-xs text-50">
+      <div class="flex items-center gap-2 flex-wrap min-w-0">
+        {tags.slice(0, 3).map((tag) => (
+          <a
+            href={getTagUrl(tag)}
+            class="hover:text-[var(--primary)] transition truncate"
+          >
+            #{tag}
+          </a>
+        ))}
+      </div>
+
+      <div class="flex items-center gap-3 shrink-0">
+        <span>{remarkPluginFrontmatter.words} 字</span>
+        <span class="opacity-40">·</span>
+        <span>{remarkPluginFrontmatter.minutes} min</span>
+        <a
+          href={url}
+          aria-label={`Read ${title}`}
+          data-astro-prefetch="viewport"
+          class="inline-flex items-center justify-center w-6 h-6 rounded-full text-[var(--primary)] bg-[var(--btn-regular-bg)] group-hover:translate-x-0.5 transition"
+        >
+          <Icon name="material-symbols:arrow-forward-rounded" class="text-sm" />
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Cover Image -->
+  {hasCover && (
+    <a
+      href={url}
+      aria-label={title}
+      data-astro-prefetch="viewport"
+      class:list={[
+        "block overflow-hidden relative shrink-0",
+        featured ? "h-52 md:h-auto md:w-[38%]" : "h-44 w-full order-first",
+      ]}
+    >
+      <ImageWrapper
+        src={image}
+        basePath={path.join("content/posts/", entryDir)}
+        alt={`Cover image of ${title}`}
+        widths={[360, 640]}
+        sizes={featured ? "(max-width: 768px) 100vw, 400px" : "(max-width: 768px) 100vw, 50vw"}
+        class="w-full h-full"
+      />
+    </a>
+  )}
+</article>

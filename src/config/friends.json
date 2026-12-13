@@ -1,0 +1,14 @@
+[
+  {
+    "name": "Astro",
+    "description": "The web framework for content-driven websites.",
+    "url": "https://astro.build",
+    "icon": "https://astro.build/favicon.svg"
+  },
+  {
+    "name": "Example Journal",
+    "description": "A sample friend link entry using example.com.",
+    "url": "https://example.com",
+    "icon": "https://astro.build/favicon.svg"
+  }
+]
