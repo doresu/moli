@@ -17,7 +17,7 @@ export const siteConfig: SiteConfig = {
 	},
 	banner: {
 		enable: true,
-		src: "assets/images/Celestia.webp",
+		src: "assets/images/moli-hero.jpg",
 		position: "center",
 		credit: {
 			enable: false,
@@ -31,7 +31,7 @@ export const siteConfig: SiteConfig = {
 	},
 	favicon: [
 		{
-			src: "/favicon/icon.webp",
+			src: "/favicon/icon.svg",
 		},
 	],
 };
@@ -47,7 +47,7 @@ export const navBarConfig: NavBarConfig = {
 };
 
 export const profileConfig: ProfileConfig = {
-	avatar: "assets/images/avatar.webp",
+	avatar: "assets/images/moli-avatar.jpg",
 	name: "Moli Editorial",
 	bio: "A quiet space for essays, notes, and clean typography.",
 	links: [
